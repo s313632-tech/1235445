@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>極速挑戰 10.0 - 捲軸加長與超難地獄版</title>
+    <style>
+        body { background: #0c1015; color: #eee; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; overflow: hidden; }
+        canvas { border: 4px solid #1a222d; margin-top: 20px; box-shadow: 0 0 50px rgba(0,0,0,0.8); background: #34495e; border-radius: 4px; }
+        .ui-panel { width: 800px; display: flex; justify-content: space-around; padding: 15px; background: #090d12; border-top: 4px solid #ff4757; box-sizing: border-box; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; box-shadow: 0 10px 20px rgba(0,0,0,0.3); }
+        .stat-box { text-align: center; }
+        .stat-val { font-size: 24px; font-weight: bold; color: #ff4757; font-family: 'Courier New', monospace; text-shadow: 0 0 10px rgba(255,71,87,0.3); }
+        
+        /* 全新電競風賽車主畫面選單與總結畫面 */
+        .menu, .summary-screen { 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            background: linear-gradient(145deg, rgba(10,15,25,0.98), rgba(20,25,40,0.95)); 
+            padding: 40px; 
+            text-align: center; 
+            border: 2px solid #ff4757; 
+            width: 500px; 
+            z-index: 1000; 
+            box-shadow: 0 0 60px rgba(255, 71, 87, 0.25), inset 0 0 20px rgba(255,71,87,0.1); 
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .summary-screen {
+            border-color: #00d2d3;
+            box-shadow: 0 0 60px rgba(0, 210, 211, 0.25);
+            display: none; /* 預設隱藏 */
+        }
+        
+        /* 遊戲大標題 */
+        .menu h1, .summary-screen h1 { 
+            color: #fff; 
+            margin: 0 0 5px 0; 
+            font-size: 42px; 
+            letter-spacing: 6px; 
+            font-style: italic; 
+            font-weight: 900;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #fff 30%, #ff4757 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(2px 4px 10px rgba(0,0,0,0.7));
+        }
+
+        .summary-screen h1 {
+            background: linear-gradient(135deg, #fff 30%, #00d2d3 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .menu-msg { color: #8a99ad; font-size: 13px; margin-bottom: 25px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+        
+        /* 中央動態展車廳 */
+        .showroom-container {
+            background: rgba(5, 8, 15, 0.8);
+            border: 1px solid #2c3a4e;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 25px;
+            position: relative;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+        }
+        
+        /* 車輛外觀預覽框 */
+        .car-preview-box {
+            width: 80px;
+            height: 40px;
+            margin: 10px auto 20px auto;
+            border-radius: 6px;
+            position: relative;
+            box-shadow: 0 0 25px rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .car-preview-box::before {
+            content: '';
+            position: absolute;
+            width: 25px;
+            height: 32px;
+            background: rgba(0,0,0,0.4);
+            left: 60%;
+            border-radius: 3px;
+        }
+
+        .car-name { font-size: 22px; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .car-stats { font-size: 14px; color: #00d2d3; font-family: 'Courier New', monospace; letter-spacing: 1px; }
+        .car-tip { font-size: 12px; color: #6c7a89; margin-top: 10px; font-style: italic; min-height: 18px; }
+        
+        /* 按鈕基礎樣式 */
+        .btn-style {
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-weight: 900;
+            width: 100%;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            text-shadow: 1px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* 換車按鈕 */
+        .switch-car-btn {
+            background: linear-gradient(135deg, #2c3a4e, #1a222d);
+            border: 1px solid #475b75;
+            color: #00d2d3;
+            padding: 12px 0;
+            font-size: 16px;
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+        .switch-car-btn:hover {
+            background: linear-gradient(135deg, #00d2d3, #00a8ff);
+            color: #fff;
+            border-color: #00d2d3;
+            box-shadow: 0 0 15px rgba(0,210,211,0.4);
+            transform: translateY(-1px);
+        }
+        
+        /* 開始按鈕 */
+        .start-btn { 
+            padding: 18px 0; 
+            font-size: 24px; 
+            letter-spacing: 6px; 
+            background: linear-gradient(135deg, #ff4757, #ff6b81); 
+            box-shadow: 0 6px 20px rgba(255,71,87,0.4); 
+        }
+        .start-btn:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 8px 25px rgba(255,71,87,0.6);
+        }
+
+        /* 返回按鈕 */
+        .back-btn {
+            padding: 15px 0;
+            font-size: 18px;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #10ac84, #1dd1a1);
+            box-shadow: 0 6px 20px rgba(29,209,161,0.3);
+            margin-top: 20px;
+        }
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(29,209,161,0.5);
+        }
+        .btn-style:active { transform: translateY(1px); }
+
+        /* 總結畫面表格樣式 */
+        .report-table {
+            width: 100%;
+            margin: 25px 0;
+            border-collapse: collapse;
+            background: rgba(5, 8, 15, 0.6);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .report-table th, .report-table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #1a222d;
+        }
+        .report-table th { background: #161f2c; color: #00d2d3; font-size: 14px; letter-spacing: 1px; }
+        .report-table td { font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; }
+        .report-table tr:last-child td { border-bottom: none; }
+
+        #leaderboard { margin-top: 25px; font-size: 12px; color: #576574; border-top: 1px solid #1a222d; padding-top: 15px; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="ui-panel">
+        <div class="stat-box"><div>STAGE</div><div class="stat-val" id="lvlNum">1</div></div>
+        <div class="stat-box"><div>TIME</div><div class="stat-val" id="timer">0.00</div></div>
+        <div class="stat-box"><div>GOAL</div><div class="stat-val" id="target">0.00</div></div>
+        <div class="stat-box"><div>RECORD</div><div class="stat-val" id="best">--</div></div>
+    </div>
+
+    <div id="menu" class="menu">
+        <h1 id="menuTitle">TURBO TREADS X</h1>
+        <p id="menuMsg" class="menu-msg">CAR SHOWROOM / 捲軸世界挑戰賽</p>
+        
+        <div class="showroom-container">
+            <div class="car-preview-box" id="carPreview"></div>
+            <div class="car-name" id="carName">🟨 黃色金龜車</div>
+            <div class="car-stats" id="carStats">極速: ★★★☆☆ | 轉向: ★★★★☆</div>
+            <div class="car-tip" id="carTip">加長賽道考驗你的耐力</div>
+        </div>
+
+        <button class="btn-style switch-car-btn" id="nextCarBtn">切換參賽座駕 🔁 NEXT CAR</button>
+        <button id="startBtn" class="btn-style start-btn">START GAME</button>
+        <div id="leaderboard"></div>
+    </div>
+
+    <div id="summaryScreen" class="summary-screen">
+        <h1>CONGRATULATIONS!</h1>
+        <p style="color: #00d2d3; font-weight: bold; letter-spacing: 2px;">🏆 恭喜通關 征服地獄賽道 🏆</p>
+        
+        <table class="report-table">
+            <thead>
+                <tr>
+                    <th>關卡</th>
+                    <th>目標時間</th>
+                    <th>你的完賽成績</th>
+                </tr>
+            </thead>
+            <tbody id="reportRows">
+                </tbody>
+        </table>
+
+        <button id="backHomeBtn" class="btn-style back-btn">返回主畫面</button>
+    </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 800;
+canvas.height = 500;
+
+// 賽車資料庫
+const carDatabase = [
+    { name: "🟨 黃色金龜車 (經典懷舊)", color: "#f1c40f", accel: 0.16, maxSpeed: 5.5, friction: 0.94, turnSpeed: 0.08, w: 18, h: 11, tip: "小巧靈活，非常適合後期超長超窄通道！" },
+    { name: "🟥 紅色跑車 (高爆發力)", color: "#e74c3c", accel: 0.28, maxSpeed: 9.0, friction: 0.95, turnSpeed: 0.05, w: 22, h: 10, tip: "直線狂暴！在長距離賽道大直線能拉開極大優勢。" },
+    { name: "🟩 綠色電卡車 (抓地極限)", color: "#2ecc71", accel: 0.19, maxSpeed: 6.5, friction: 0.93, turnSpeed: 0.10, w: 19, h: 11, tip: "電子輔助抓地，在後期超長 S 彎能穩健發揮。" },
+    { name: "🟧 橘色越野4x4 (重裝坦克)", color: "#e67e22", accel: 0.22, maxSpeed: 5.2, friction: 0.91, turnSpeed: 0.075, w: 23, h: 13, tip: "減速穩定性高，適合初次開荒長度賽道。" },
+    { name: "🔵 藍色行政轎車 (中庸全能)", color: "#3498db", accel: 0.20, maxSpeed: 7.2, friction: 0.94, turnSpeed: 0.08, w: 21, h: 11, tip: "全能之選，超長賽道耐力賽的平衡利器。" }
+];
+let selectedCarIndex = 0; 
+
+// 捲軸地圖數據結構
+const levels = [
+    { 
+        name: "Stage 1: 兜風蛇行", target: 25, mapWidth: 800,
+        walls: [
+            [0, 0, 150, 210], [0, 290, 150, 210], [150, 0, 150, 270], [150, 350, 150, 150],
+            [300, 0, 150, 250], [300, 330, 150, 170], [450, 0, 150, 320], [450, 400, 150, 100],
+            [600, 0, 150, 240], [600, 340, 150, 160], [750, 0, 50, 240], [750, 340, 50, 160]
+        ], 
+        tireBlocks: [], finishLineX: 785
+    },
+    { 
+        name: "Stage 2: 雙倍交叉窄門", target: 20, mapWidth: 1500,
+        walls: [[0,0,1500,20], [0,480,1500,20]], 
+        tireBlocks: [
+            [250, 20, 60, 280], [450, 200, 60, 280],
+            [750, 20, 60, 280], [950, 200, 60, 280],
+            [1200, 100, 40, 300]
+        ],
+        finishLineX: 1480
+    },
+    { 
+        name: "Stage 3: 萬里長城 S 彎", target: 26, mapWidth: 1600,
+        walls: [], 
+        tireBlocks: [
+            [200, 0, 40, 380], [400, 120, 40, 380], [600, 0, 40, 380], [800, 120, 40, 380],
+            [1000, 0, 40, 380], [1200, 120, 40, 380], [1400, 0, 40, 380]
+        ],
+        finishLineX: 1580
+    },
+    { 
+        name: "Stage 4: 絕望長廊隧道", target: 22, mapWidth: 1500,
+        walls: [[0, 0, 1500, 210], [0, 290, 1500, 210]], 
+        tireBlocks: [
+            [250, 210, 30, 20], [450, 260, 30, 20], [650, 210, 30, 20],
+            [850, 260, 30, 20], [1050, 210, 30, 20], [1250, 260, 30, 20]
+        ],
+        finishLineX: 1480
+    },
+    { 
+        name: "Stage 5: 終極瘋狂阻絕迷宮", target: 35, mapWidth: 1600,
+        walls: [
+            [0, 0, 200, 150], [0, 350, 200, 150],
+            [200, 0, 300, 200], [200, 300, 300, 200],
+            [700, 0, 400, 150], [600, 350, 500, 150],
+            [1200, 0, 400, 220], [1200, 280, 400, 220]
+        ], 
+        tireBlocks: [
+            [550, 200, 40, 100], [650, 150, 40, 80],
+            [1120, 150, 30, 200], [1350, 220, 40, 25], [1450, 255, 40, 25]
+        ], 
+        finishLineX: 1580
+    }
+];
+
+let currentLevel = 0;
+let car = { x: 30, y: 250, angle: 0, speed: 0, width: 20, height: 10 };
+let cameraX = 0; 
+let keys = {};
+let isPlaying = false;
+let startTime, animationId;
+
+let tireStacks = []; 
+let particles = [];  
+let stageRecords = []; // 用來儲存本次挑戰各關的實際秒數
+
+// 按鈕事件
+document.getElementById('nextCarBtn').onclick = () => {
+    selectedCarIndex = (selectedCarIndex + 1) % carDatabase.length;
+    updateGarageUI();
+};
+document.getElementById('startBtn').onclick = () => {
+    currentLevel = 0;   // 從第一關開始
+    stageRecords = [];  // 清空本次紀錄
+    setupLevel();
+};
+document.getElementById('backHomeBtn').onclick = () => {
+    document.getElementById('summaryScreen').style.display = 'none';
+    showMenu("請挑選參賽座駕");
+};
+
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+function updateGarageUI() {
+    const c = carDatabase[selectedCarIndex];
+    document.getElementById('carName').innerText = c.name;
+    
+    const previewBox = document.getElementById('carPreview');
+    previewBox.style.backgroundColor = c.color;
+    previewBox.style.boxShadow = `0 0 25px ${c.color}80`;
+
+    let spStar = "★".repeat(Math.round(c.maxSpeed/1.8)) + "☆".repeat(5-Math.round(c.maxSpeed/1.8));
+    let tnStar = "★".repeat(Math.round(c.turnSpeed/0.022)) + "☆".repeat(5-Math.round(c.turnSpeed/0.022));
+    document.getElementById('carStats').innerText = `極速: ${spStar} | 轉向: ${tnStar}`;
+    document.getElementById('carTip').innerText = c.tip;
+}
+
+// 初始化/進入某一關 (不需要再點選選單)
+function setupLevel() {
+    if (animationId) cancelAnimationFrame(animationId);
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('summaryScreen').style.display = 'none';
+    
+    const spec = carDatabase[selectedCarIndex];
+    car.x = 40; car.y = 250; car.angle = 0; car.speed = 0;
+    car.width = spec.w; car.height = spec.h; 
+    cameraX = 0;
+    
+    keys = {};
+    particles = [];
+    generateTireStacks();
+
+    document.getElementById('lvlNum').innerText = currentLevel + 1;
+    document.getElementById('target').innerText = levels[currentLevel].target.toFixed(2);
+    const best = localStorage.getItem('vx_best_' + currentLevel);
+    document.getElementById('best').innerText = best ? best + "s" : "--";
+    
+    startTime = Date.now();
+    isPlaying = true;
+    gameLoop();
+}
+
+function generateTireStacks() {
+    tireStacks = [];
+    const blocks = levels[currentLevel].tireBlocks;
+    blocks.forEach(b => {
+        let x = b[0], y = b[1], width = b[2], height = b[3];
+        for (let rX = x; rX < x + width; rX += 20) {
+            for (let rY = y; rY < y + height; rY += 20) {
+                tireStacks.push({ x: rX + 10, y: rY + 10, radius: 10, broken: false });
+            }
+        }
+    });
+}
+
+function createTireExplosion(x, y) {
+    const count = 6 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 4.5;
+        particles.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            radius: 5 + Math.random() * 3,
+            rot: Math.random() * Math.PI, rotSpeed: (Math.random() - 0.5) * 0.3,
+            life: 1.0, decay: 0.015 + Math.random() * 0.02
+        });
+    }
+}
+
+function gameLoop() {
+    if (!isPlaying && particles.length === 0) return;
+    update();
+    draw();
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function update() {
+    const lvl = levels[currentLevel];
+    if (isPlaying) {
+        const activeSpecs = carDatabase[selectedCarIndex];
+        
+        if (keys['arrowup'] || keys['w']) car.speed += activeSpecs.accel;
+        if (keys['arrowdown'] || keys['s']) car.speed -= activeSpecs.accel;
+        
+        if (car.speed > activeSpecs.maxSpeed) car.speed = activeSpecs.maxSpeed;
+        if (car.speed < -activeSpecs.maxSpeed / 2) car.speed = -activeSpecs.maxSpeed / 2;
+
+        if (Math.abs(car.speed) > 0.1) {
+            const turnDir = car.speed > 0 ? 1 : -1;
+            if (keys['arrowleft'] || keys['a']) car.angle -= activeSpecs.turnSpeed * turnDir;
+            if (keys['arrowright'] || keys['d']) car.angle += activeSpecs.turnSpeed * turnDir;
+        }
+
+        car.speed *= activeSpecs.friction;
+        car.x += Math.cos(car.angle) * car.speed;
+        car.y += Math.sin(car.angle) * car.speed;
+
+        if (car.x > 300) {
+            cameraX = car.x - 300;
+            if (cameraX > lvl.mapWidth - canvas.width) cameraX = lvl.mapWidth - canvas.width;
+        }
+
+        const cx = car.x, cy = car.y;
+
+        // 草地判定
+        lvl.walls.forEach(w => {
+            if (cx > w[0] && cx < w[0] + w[2] && cy > w[1] && cy < w[1] + w[3]) fail("衝進草地打滑失控！");
+        });
+
+        // 輪胎判定
+        tireStacks.forEach(tire => {
+            if (!tire.broken) {
+                let dist = Math.hypot(cx - tire.x, cy - tire.y);
+                if (dist < tire.radius + (car.height/2 + 2)) {
+                    tire.broken = true;
+                    createTireExplosion(tire.x, tire.y);
+                    fail("迎面撞毀防撞牆！");
+                }
+            }
+        });
+
+        if (cx < 0 || cx > lvl.mapWidth || cy < 0 || cy > canvas.height) fail("開出世界賽道！");
+
+        const elapsed = (Date.now() - startTime) / 1000;
+        document.getElementById('timer').innerText = elapsed.toFixed(2);
+        
+        // 終點判定
+        if (car.x > lvl.finishLineX) victory(elapsed);
+    }
+
+    particles.forEach((p, index) => {
+        p.x += p.vx; p.y += p.vy;
+        p.vx *= 0.94; p.vy *= 0.94;
+        p.rot += p.rotSpeed; p.life -= p.decay;
+        if (p.life <= 0) particles.splice(index, 1);
+    });
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate(-cameraX, 0);
+
+    ctx.fillStyle = "#34495e";
+    ctx.fillRect(0, 0, levels[currentLevel].mapWidth, canvas.height);
+
+    ctx.fillStyle = "#27ae60"; 
+    levels[currentLevel].walls.forEach(w => {
+        ctx.fillRect(w[0], w[1], w[2], w[3]);
+        ctx.lineWidth = 4; ctx.strokeStyle = "#fff"; ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.moveTo(w[0], w[1]); ctx.lineTo(w[0] + w[2], w[1]);
+        ctx.moveTo(w[0], w[1] + w[3]); ctx.lineTo(w[0] + w[2], w[1] + w[3]);
+        ctx.stroke();
+        ctx.strokeStyle = "#e74c3c"; ctx.lineDashOffset = 8; ctx.stroke();
+        ctx.setLineDash([]);
+    });
+
+    const flX = levels[currentLevel].finishLineX;
+    ctx.fillStyle = "#222"; ctx.fillRect(flX, 0, 20, 500);
+    ctx.fillStyle = "#fff";
+    for(let y=0; y<canvas.height; y+=10) {
+        if(y%20===0) ctx.fillRect(flX, y, 10, 10);
+        else ctx.fillRect(flX + 10, y, 10, 10);
+    }
+
+    tireStacks.forEach(tire => { if (!tire.broken) drawTire(tire.x, tire.y, tire.radius, 1.0, 0); });
+    particles.forEach(p => { drawTire(p.x, p.y, p.radius, p.life, p.rot); });
+
+    if (isPlaying) {
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.rotate(car.angle);
+        ctx.fillStyle = carDatabase[selectedCarIndex].color; 
+        ctx.fillRect(-car.width/2, -car.height/2, car.width, car.height);
+        ctx.fillStyle = "#222";
+        ctx.fillRect(car.width/6, -car.height/2 + 1, car.width/3, car.height - 2);
+        ctx.fillStyle = "#111";
+        ctx.fillRect(-car.width/2+2, -car.height/2-2, car.width/4, 2);
+        ctx.fillRect(car.width/4, -car.height/2-2, car.width/4, 2);
+        ctx.fillRect(-car.width/2+2, car.height/2, car.width/4, 2);
+        ctx.fillRect(car.width/4, car.height/2, car.width/4, 2);
+        ctx.restore();
+    }
+    ctx.restore();
+}
+
+function drawTire(x, y, radius, alpha, rotation) {
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(rotation);
+    ctx.beginPath(); ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(45, 45, 45, ${alpha})`; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(15, 15, 15, ${alpha})`; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, radius * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(120, 120, 120, ${alpha})`; ctx.fill();
+    ctx.restore();
+}
+
+function fail(msg) {
+    isPlaying = false;
+    // 挑戰失敗就直接回選單並告知原因，需重新出發
+    setTimeout(() => { showMenu(msg + " (挑戰中斷，請重新出發)"); }, 600);
+}
+
+function victory(time) {
+    isPlaying = false;
+    cancelAnimationFrame(animationId);
+    
+    if (time <= levels[currentLevel].target) {
+        // 儲存單關個人歷史紀錄
+        const best = localStorage.getItem('vx_best_' + currentLevel);
+        if (!best || time < parseFloat(best)) {
+            localStorage.setItem('vx_best_' + currentLevel, time.toFixed(2));
+        }
+        
+        // 紀錄本次過關秒數
+        stageRecords.push(time.toFixed(2) + "s");
+
+        if (currentLevel < levels.length - 1) {
+            // 自動無縫進入下一關！不跳回選單
+            currentLevel++;
+            setTimeout(() => { setupLevel(); }, 300);
+        } else {
+            // 第五關也過了！彈出終極大總結畫面
+            setTimeout(() => { showSummary(); }, 500);
+        }
+    } else {
+        fail("超時失敗 (時間已超過目標配速！)");
+    }
+}
+
+function showMenu(msg) {
+    document.getElementById('menu').style.display = 'block';
+    document.getElementById('menuMsg').innerText = msg;
+    updateGarageUI();
+
+    let list = "";
+    levels.forEach((l, i) => {
+        const s = localStorage.getItem('vx_best_' + i);
+        list += `L${i+1}: ${s?s+'s':'--'} | `;
+    });
+    document.getElementById('leaderboard').innerText = list;
+}
+
+// 顯示終極大總結通關畫面
+function showSummary() {
+    const tbody = document.getElementById('reportRows');
+    tbody.innerHTML = ""; // 清空舊內容
+    
+    levels.forEach((lvl, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td style="color: #fff;">第 ${i+1} 關</td>
+            <td style="color: #8a99ad;">${lvl.target.toFixed(2)}s</td>
+            <td style="color: #1dd1a1;">${stageRecords[i] || '--'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    document.getElementById('summaryScreen').style.display = 'block';
+}
+
+showMenu("請挑選參賽座駕");
+</script>
+</body>
+</html>
